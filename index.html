@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marcador de Pádel Pro en Vivo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            text-align: center;
+            margin: 0;
+            padding: 15px;
+        }
+        h1 { 
+            font-size: 1.8rem; 
+            color: #4CAF50; 
+            margin-bottom: 5px;
+        }
+        .status-badge {
+            background-color: #ff9800;
+            color: #000;
+            font-weight: bold;
+            font-size: 0.9rem;
+            padding: 4px 10px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+        .scoreboard {
+            background: #1e1e1e;
+            border-radius: 12px;
+            padding: 15px;
+            margin: 10px auto;
+            max-width: 400px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .team {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+        }
+        .team:last-child { 
+            border-bottom: none; 
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        input[type="text"] {
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 8px;
+            width: 85%;
+            text-align: center;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: #ffffff;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+        .points-box {
+            background-color: #000000;
+            border: 2px solid #4CAF50;
+            border-radius: 8px;
+            padding: 8px;
+            margin: 8px auto;
+            width: 60%;
+        }
+        .points-title {
+            font-size: 0.75rem;
+            color: #888888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .points-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ffeb3b;
+        }
+        .score-info {
+            font-size: 1.2rem;
+            margin: 8px 0;
+            color: #cccccc;
+        }
+        .score-info span {
+            font-weight: bold;
+            color: #ffffff;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 9px 14px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 3px;
+        }
+        button:active { 
+            background-color: #45a049; 
+        }
+        .btn-minus { 
+            background-color: #e53935; 
+        }
+        .btn-minus:active { 
+            background-color: #c62828; 
+        }
+        .btn-reset {
+            background-color: #555555;
+            width: 90%;
+            margin-top: 15px;
+            padding: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🎾 Pádel En Vivo</h1>
+    <div id="matchStatus" class="status-badge" style="display:none;">¡TIE-BREAK!</div>
+
+    <div class="scoreboard">
+        <!-- Pareja 1 -->
+        <div class="team">
+            <input type="text" id="team1Name" value="Pareja 1">
+            
+            <div class="points-box">
+                <div class="points-title" id="labelPoints1">Puntos</div>
+                <div class="points-value" id="points1">0</div>
+            </div>
+
+            <div class="score-info">
+                Sets: <span id="set1">0</span> | Juegos: <span id="game1">0</span>
+            </div>
+
+            <button onclick="addPoint(1)">+ Punto</button>
+            <button class="btn-minus" onclick="removePoint(1)">- Punto</button>
+            <br>
+            <button onclick="changeGame(1, 1)">+ Juego</button>
+            <button class="btn-minus" onclick="changeGame(1, -1)">- Juego</button>
+            <br>
+            <button onclick="changeSet(1, 1)">+ Set</button>
+            <button class="btn-minus" onclick="changeSet(1, -1)">- Set</button>
+        </div>
+
+        <!-- Pareja 2 -->
+        <div class="team">
+            <input type="text" id="team2Name" value="Pareja 2">
+            
+            <div class="points-box">
+                <div class="points-title" id="labelPoints2">Puntos</div>
+                <div class="points-value" id="points2">0</div>
+            </div>
+
+            <div class="score-info">
+                Sets: <span id="set2">0</span> | Juegos: <span id="game2">0</span>
+            </div>
+
+            <button onclick="addPoint(2)">+ Punto</button>
+            <button class="btn-minus" onclick="removePoint(2)">- Punto</button>
+            <br>
+            <button onclick="changeGame(2, 1)">+ Juego</button>
+            <button class="btn-minus" onclick="changeGame(2, -1)">- Juego</button>
+            <br>
+            <button onclick="changeSet(2, 1)">+ Set</button>
+            <button class="btn-minus" onclick="changeSet(2, -1)">- Set</button>
+        </div>
+    </div>
+
+    <button class="btn-reset" onclick="resetMatch()">Reiniciar Partido</button>
+
+    <script>
+        let p1Points = 0;
+        let p2Points = 0;
+        let isTieBreak = false;
+
+        function updateDisplay() {
+            let g1 = parseInt(document.getElementById('game1').innerText);
+            let g2 = parseInt(document.getElementById('game2').innerText);
+
+            // Detectar si se entra en Tie-Break (6-6)
+            if (g1 === 6 && g2 === 6) {
+                isTieBreak = true;
+                document.getElementById('matchStatus').style.display = 'inline-block';
+                document.getElementById('labelPoints1').innerText = 'Tie-Break';
+                document.getElementById('labelPoints2').innerText = 'Tie-Break';
+                document.getElementById('points1').innerText = p1Points;
+                document.getElementById('points2').innerText = p2Points;
+            } else {
+                isTieBreak = false;
+                document.getElementById('matchStatus').style.display = 'none';
+                document.getElementById('labelPoints1').innerText = 'Puntos';
+                document.getElementById('labelPoints2').innerText = 'Puntos';
+
+                // Mostrar tanteo normal de pádel (0, 15, 30, 40, AD)
+                document.getElementById('points1').innerText = getPadelPointsText(p1Points, p2Points);
+                document.getElementById('points2').innerText = getPadelPointsText(p2Points, p1Points);
+            }
+        }
+
+        function getPadelPointsText(myPoints, oppPoints) {
+            if (myPoints === 0) return "0";
+            if (myPoints === 1) return "15";
+            if (myPoints === 2) return "30";
+            if (myPoints === 3) {
+                if (oppPoints === 3) return "40"; // Deuce
+                if (oppPoints === 4) return "40"; // Ventaja rival
+                return "40";
+            }
+            if (myPoints === 4) {
+                if (oppPoints === 3) return "AD"; // Ventaja propia
+            }
+            return myPoints.toString();
+        }
+
+        function addPoint(team) {
+            let g1Elem = document.getElementById('game1');
+            let g2Elem = document.getElementById('game2');
+            let g1 = parseInt(g1Elem.innerText);
+            let g2 = parseInt(g2Elem.innerText);
+
+            if (g1 === 6 && g2 === 6) {
+                // Lógica de Tie-Break (gana el primero que llega a 7 con diferencia de 2)
+                if (team === 1) p1Points++;
+                else p2Points++;
+
+                if ((p1Points >= 7 && p1Points - p2Points >= 2) || p1Points === 10) {
+                    changeSet(1, 1);
+                    resetGameAndPoints();
+                } else if ((p2Points >= 7 && p2Points - p1Points >= 2) || p2Points === 10) {
+                    changeSet(2, 1);
+                    resetGameAndPoints();
+                }
+            } else {
+                // Lógica de juego normal de pádel
+                if (team === 1) {
+                    if (p1Points === 3 && p2Points < 3) {
+                        changeGame(1, 1);
+                        resetPoints();
+                    } else if (p1Points === 3 && p2Points === 3) {
+                        p1Points = 4; // Deuce -> Ventaja P1
+                    } else if (p1Points === 3 && p2Points === 4) {
+                        p2Points = 3; // Ventaja P2 se anula, vuelve a Deuce
+                    } else if (p1Points === 4) {
+                        changeGame(1, 1);
+                        resetPoints();
+                    } else {
+                        p1Points++;
+                    }
+                } else {
+                    if (p2Points === 3 && p1Points < 3) {
+                        changeGame(2, 1);
+                        resetPoints();
+                    } else if (p2Points === 3 && p1Points === 3) {
+                        p2Points = 4; // Deuce -> Ventaja P2
+                    } else if (p2Points === 3 && p1Points === 4) {
+                        p1Points = 3; // Ventaja P1 se anula, vuelve a Deuce
+                    } else if (p2Points === 4) {
+                        changeGame(2, 1);
+                        resetPoints();
+                    } else {
+                        p2Points++;
+                    }
+                }
+
+                // Revisar si los juegos ganados cierran el set (ej. 6-4 o 7-5)
+                let nuevoG1 = parseInt(g1Elem.innerText);
+                let nuevoG2 = parseInt(g2Elem.innerText);
+                if ((nuevoG1 >= 6 && nuevoG1 - nuevoG2 >= 2) || nuevoG1 === 7) {
+                    changeSet(1, 1);
+                    resetGameAndPoints();
+                } else if ((nuevoG2 >= 6 && nuevoG2 - nuevoG1 >= 2) || nuevoG2 === 7) {
+                    changeSet(2, 1);
+                    resetGameAndPoints();
+                }
+            }
+            updateDisplay();
+        }
+
+        function removePoint(team) {
+            if (team === 1 && p1Points > 0) p1Points--;
+            if (team === 2 && p2Points > 0) p2Points--;
+            updateDisplay();
+        }
+
+        function resetPoints() {
+            p1Points = 0;
+            p2Points = 0;
+        }
+
+        function resetGameAndPoints() {
+            resetPoints();
+            document.getElementById('game1').innerText = '0';
+            document.getElementById('game2').innerText = '0';
+        }
+
+        function changeGame(team, amount) {
+            let elem = document.getElementById('game' + team);
+            let val = parseInt(elem.innerText) + amount;
+            if (val >= 0 && val <= 7) elem.innerText = val;
+            updateDisplay();
+        }
+
+        function changeSet(team, amount) {
+            let elem = document.getElementById('set' + team);
+            let val = parseInt(elem.innerText) + amount;
+            if (val >= 0) elem.innerText = val;
+            resetGameAndPoints();
+        }
+
+        function resetMatch() {
+            resetPoints();
+            document.getElementById('game1').innerText = '0';
+            document.getElementById('game2').innerText = '0';
+            document.getElementById('set1').innerText = '0';
+            document.getElementById('set2').innerText = '0';
+            updateDisplay();
+        }
+    </script>
+</body>
+</html>
